@@ -1,0 +1,4 @@
+.env
+nginx/.htpasswd
+*.log
+node_modules/

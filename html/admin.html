@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3D-Printly — Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=DM+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --teal:#1a9e96;--teal-light:#2cc4bb;--teal-glow:rgba(26,158,150,.25);
+    --dark:#0d1117;--dark-card:#161b22;--dark-border:#21262d;--dark-surface:#1c2129;
+    --text:#e6edf3;--text-muted:#8b949e;--orange:#f0883e;--green:#3fb950;--red:#f85149;
+    --gradient-teal:linear-gradient(135deg,#1a9e96,#2cc4bb);
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:'DM Sans',sans-serif;background:var(--dark);color:var(--text);min-height:100vh;line-height:1.6}
+
+  header{padding:1.5rem 2rem;border-bottom:1px solid var(--dark-border);background:rgba(13,17,23,.85);backdrop-filter:blur(20px);position:sticky;top:0;z-index:10;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem}
+  .logo{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:1.4rem}
+  .logo .t{color:var(--teal)}
+  .logo .tag{font-family:'JetBrains Mono',monospace;font-size:.7rem;color:var(--text-muted);margin-left:.5rem;text-transform:uppercase;letter-spacing:.15em}
+  .header-actions{display:flex;gap:.75rem;align-items:center;flex-wrap:wrap}
+  .stat-pill{font-family:'JetBrains Mono',monospace;font-size:.8rem;color:var(--text-muted);background:var(--dark-card);border:1px solid var(--dark-border);padding:.4rem .9rem;border-radius:100px}
+  .stat-pill b{color:var(--teal-light);font-weight:500}
+  .btn{background:var(--gradient-teal);color:var(--dark);padding:.55rem 1.2rem;border-radius:8px;font-weight:600;border:none;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:.9rem;transition:transform .2s,box-shadow .3s}
+  .btn:hover{transform:translateY(-1px);box-shadow:0 4px 20px var(--teal-glow)}
+  .btn:disabled{opacity:.6;cursor:not-allowed;transform:none;box-shadow:none}
+  .btn-ghost{background:transparent;color:var(--text);border:1px solid var(--dark-border)}
+  .btn-ghost:hover{border-color:var(--teal);background:rgba(26,158,150,.05);box-shadow:none}
+  .btn-danger{background:var(--red);color:#fff}
+  .btn-danger:hover{box-shadow:0 4px 20px rgba(248,81,73,.3)}
+
+  main{max-width:1400px;margin:0 auto;padding:2rem}
+  .toolbar{display:flex;gap:.75rem;align-items:center;margin-bottom:1.5rem;flex-wrap:wrap}
+  .search{flex:1;min-width:240px;background:var(--dark-card);border:1px solid var(--dark-border);color:var(--text);padding:.7rem 1rem;border-radius:8px;font-family:'DM Sans',sans-serif;font-size:.95rem;transition:border-color .2s}
+  .search:focus{outline:none;border-color:var(--teal)}
+  .filter{background:var(--dark-card);border:1px solid var(--dark-border);color:var(--text);padding:.7rem 1rem;border-radius:8px;font-family:'DM Sans',sans-serif;font-size:.95rem;cursor:pointer}
+  .filter:focus{outline:none;border-color:var(--teal)}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:1rem}
+  .card{background:var(--dark-card);border:1px solid var(--dark-border);border-radius:12px;padding:1.4rem;transition:border-color .2s,transform .2s;position:relative}
+  .card:hover{border-color:rgba(26,158,150,.3);transform:translateY(-2px)}
+  .card-head{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:.85rem;gap:.75rem}
+  .card-name{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:1.1rem;color:var(--text)}
+  .card-id{font-family:'JetBrains Mono',monospace;font-size:.7rem;color:var(--text-muted)}
+  .card-pkg{display:inline-block;background:rgba(26,158,150,.1);border:1px solid rgba(26,158,150,.25);color:var(--teal-light);font-family:'JetBrains Mono',monospace;font-size:.7rem;padding:.2rem .6rem;border-radius:100px;text-transform:uppercase;letter-spacing:.05em;margin-bottom:.85rem}
+  .card-pkg.empty{background:rgba(139,148,158,.1);border-color:var(--dark-border);color:var(--text-muted)}
+  .card-row{display:flex;align-items:center;gap:.5rem;color:var(--text-muted);font-size:.88rem;margin-bottom:.4rem;word-break:break-all}
+  .card-row .ic{font-size:.9rem;flex-shrink:0}
+  .card-row a{color:var(--teal-light);text-decoration:none}
+  .card-row a:hover{text-decoration:underline}
+  .card-msg{margin-top:.85rem;padding-top:.85rem;border-top:1px solid var(--dark-border);color:var(--text);font-size:.92rem;white-space:pre-wrap;word-break:break-word}
+  .card-foot{margin-top:.85rem;padding-top:.85rem;border-top:1px solid var(--dark-border);display:flex;justify-content:space-between;align-items:center;gap:.5rem}
+  .card-time{font-family:'JetBrains Mono',monospace;font-size:.72rem;color:var(--text-muted)}
+  .card-actions{display:flex;gap:.4rem}
+  .icon-btn{background:transparent;border:1px solid var(--dark-border);color:var(--text-muted);width:32px;height:32px;border-radius:8px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:.9rem;transition:all .2s}
+  .icon-btn:hover{color:var(--teal-light);border-color:var(--teal)}
+  .icon-btn.del:hover{color:var(--red);border-color:var(--red)}
+
+  .empty{text-align:center;padding:5rem 2rem;color:var(--text-muted)}
+  .empty h2{font-family:'Space Grotesk',sans-serif;color:var(--text);margin-bottom:.5rem}
+  .loading{text-align:center;padding:3rem;color:var(--text-muted);font-family:'JetBrains Mono',monospace;font-size:.9rem}
+  .error{background:rgba(240,136,62,.1);border:1px solid rgba(240,136,62,.3);color:var(--orange);padding:1rem;border-radius:8px;margin-bottom:1rem;font-family:'JetBrains Mono',monospace;font-size:.85rem}
+  .toast{position:fixed;bottom:2rem;right:2rem;background:var(--dark-card);border:1px solid var(--dark-border);border-left:3px solid var(--green);padding:.9rem 1.3rem;border-radius:10px;color:var(--text);font-size:.9rem;box-shadow:0 8px 30px rgba(0,0,0,.4);z-index:200;opacity:0;transform:translateY(20px);transition:opacity .3s,transform .3s;pointer-events:none}
+  .toast.show{opacity:1;transform:translateY(0)}
+  .toast.error{border-left-color:var(--red)}
+
+  /* Modal */
+  .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.65);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;z-index:100;padding:1rem;animation:fadein .2s ease}
+  .modal-overlay.open{display:flex}
+  @keyframes fadein{from{opacity:0}to{opacity:1}}
+  .modal{background:var(--dark-card);border:1px solid var(--dark-border);border-radius:14px;width:100%;max-width:540px;max-height:90vh;overflow-y:auto;animation:slideup .25s ease}
+  @keyframes slideup{from{transform:translateY(20px);opacity:0}to{transform:translateY(0);opacity:1}}
+  .modal-head{padding:1.3rem 1.5rem;border-bottom:1px solid var(--dark-border);display:flex;justify-content:space-between;align-items:center}
+  .modal-head h2{font-family:'Space Grotesk',sans-serif;font-size:1.2rem;font-weight:600}
+  .modal-close{background:none;border:none;color:var(--text-muted);font-size:1.5rem;cursor:pointer;line-height:1;padding:0;width:28px;height:28px;display:flex;align-items:center;justify-content:center;border-radius:6px;transition:background .2s,color .2s}
+  .modal-close:hover{background:var(--dark-surface);color:var(--text)}
+  .modal-body{padding:1.5rem}
+  .modal-foot{padding:1rem 1.5rem;border-top:1px solid var(--dark-border);display:flex;justify-content:flex-end;gap:.6rem}
+
+  .field{margin-bottom:1rem}
+  .field-row{display:grid;grid-template-columns:1fr 1fr;gap:.75rem;margin-bottom:1rem}
+  .field-row .field{margin-bottom:0}
+  .field label{display:block;font-size:.82rem;font-weight:500;color:var(--text-muted);margin-bottom:.35rem}
+  .field label .req{color:var(--orange)}
+  .field input,.field textarea,.field select{width:100%;background:var(--dark-surface);border:1px solid var(--dark-border);color:var(--text);padding:.65rem .9rem;border-radius:8px;font-family:'DM Sans',sans-serif;font-size:.92rem;transition:border-color .2s;resize:vertical}
+  .field input:focus,.field textarea:focus,.field select:focus{outline:none;border-color:var(--teal)}
+  .field select option{background:var(--dark-card)}
+
+  .confirm-text{color:var(--text-muted);font-size:.95rem;line-height:1.6}
+  .confirm-text b{color:var(--text)}
+
+  @media (max-width:600px){
+    main{padding:1rem}
+    .grid{grid-template-columns:1fr}
+    header{padding:1rem}
+    .field-row{grid-template-columns:1fr}
+    .toast{bottom:1rem;right:1rem;left:1rem}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <span class="logo"><span class="t">3D-</span>Printly<span class="tag">// admin</span></span>
+  </div>
+  <div class="header-actions">
+    <span class="stat-pill">Total: <b id="total">—</b></span>
+    <button class="btn btn-ghost" onclick="exportCSV()">Export CSV</button>
+    <button class="btn btn-ghost" onclick="load()">↻ Refresh</button>
+    <button class="btn" onclick="openAdd()">+ New</button>
+  </div>
+</header>
+
+<main>
+  <div class="toolbar">
+    <input type="text" id="search" class="search" placeholder="Search by name, email, message…" oninput="render()">
+    <select id="pkgFilter" class="filter" onchange="render()">
+      <option value="">All packages</option>
+      <option value="Starter">Starter</option>
+      <option value="Pro">Pro</option>
+      <option value="Business">Business</option>
+      <option value="Unsicher">Unsicher</option>
+    </select>
+  </div>
+
+  <div id="errorBox"></div>
+  <div id="content" class="loading">Loading submissions…</div>
+</main>
+
+<!-- Add / Edit modal -->
+<div class="modal-overlay" id="formModal" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 id="modalTitle">New submission</h2>
+      <button class="modal-close" onclick="closeModal()" aria-label="Close">×</button>
+    </div>
+    <div class="modal-body">
+      <form id="entryForm" onsubmit="return false">
+        <input type="hidden" id="f_id">
+        <div class="field-row">
+          <div class="field">
+            <label for="f_fname">First name <span class="req">*</span></label>
+            <input type="text" id="f_fname" required>
+          </div>
+          <div class="field">
+            <label for="f_lname">Last name <span class="req">*</span></label>
+            <input type="text" id="f_lname" required>
+          </div>
+        </div>
+        <div class="field">
+          <label for="f_email">Email <span class="req">*</span></label>
+          <input type="email" id="f_email" required>
+        </div>
+        <div class="field">
+          <label for="f_phone">Phone</label>
+          <input type="tel" id="f_phone">
+        </div>
+        <div class="field">
+          <label for="f_package">Package</label>
+          <select id="f_package">
+            <option value="">— none —</option>
+            <option value="Starter">Starter</option>
+            <option value="Pro">Pro</option>
+            <option value="Business">Business</option>
+            <option value="Unsicher">Unsicher</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="f_message">Message <span class="req">*</span></label>
+          <textarea id="f_message" rows="5" required></textarea>
+        </div>
+      </form>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn" id="saveBtn" onclick="saveEntry()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Delete confirm modal -->
+<div class="modal-overlay" id="delModal" onclick="if(event.target===this)closeDelModal()">
+  <div class="modal" style="max-width:420px">
+    <div class="modal-head">
+      <h2>Delete submission?</h2>
+      <button class="modal-close" onclick="closeDelModal()" aria-label="Close">×</button>
+    </div>
+    <div class="modal-body">
+      <p class="confirm-text">You're about to permanently delete submission <b id="delName">—</b> (<b id="delId">—</b>). This cannot be undone.</p>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" onclick="closeDelModal()">Cancel</button>
+      <button class="btn btn-danger" id="delBtn" onclick="confirmDelete()">Delete</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let allData = [];
+let pendingDeleteId = null;
+
+async function load() {
+  const c = document.getElementById('content');
+  c.className = 'loading';
+  c.innerHTML = 'Loading submissions…';
+  document.getElementById('errorBox').innerHTML = '';
+  try {
+    const r = await fetch('/api/submissions', { credentials: 'same-origin' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    allData = await r.json();
+    document.getElementById('total').textContent = allData.length;
+    render();
+  } catch (err) {
+    document.getElementById('errorBox').innerHTML =
+      '<div class="error">Failed to load: ' + escapeHtml(err.message) + '</div>';
+    c.innerHTML = '';
+    c.className = '';
+  }
+}
+
+function escapeHtml(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function fmt(ts) {
+  if (!ts) return '';
+  const d = new Date(ts);
+  return d.toLocaleString('de-CH', { dateStyle: 'medium', timeStyle: 'short' });
+}
+
+function toast(msg, isError) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (isError ? ' error' : '');
+  setTimeout(function () { t.classList.remove('show'); }, 3000);
+}
+
+function render() {
+  const q = document.getElementById('search').value.toLowerCase().trim();
+  const pkg = document.getElementById('pkgFilter').value;
+  const filtered = allData.filter(function (r) {
+    if (pkg && r.package !== pkg) return false;
+    if (!q) return true;
+    const hay = [r.fname, r.lname, r.email, r.phone, r.message].join(' ').toLowerCase();
+    return hay.includes(q);
+  });
+
+  const c = document.getElementById('content');
+  if (filtered.length === 0) {
+    c.className = '';
+    c.innerHTML = '<div class="empty"><h2>No submissions</h2><p>' +
+      (allData.length ? 'No matches for your filter.' : 'Click "+ New" to add one, or wait for the form to be used.') +
+      '</p></div>';
+    return;
+  }
+
+  c.className = 'grid';
+  c.innerHTML = filtered.map(function (r) {
+    return '<div class="card">' +
+      '<div class="card-head">' +
+        '<div><div class="card-name">' + escapeHtml(r.fname) + ' ' + escapeHtml(r.lname) + '</div></div>' +
+        '<div class="card-id">#' + r.id + '</div>' +
+      '</div>' +
+      '<div class="card-pkg ' + (r.package ? '' : 'empty') + '">' + escapeHtml(r.package || 'no package') + '</div>' +
+      '<div class="card-row"><span class="ic">📧</span><a href="mailto:' + escapeHtml(r.email) + '">' + escapeHtml(r.email) + '</a></div>' +
+      (r.phone ? '<div class="card-row"><span class="ic">📞</span><a href="tel:' + escapeHtml(r.phone) + '">' + escapeHtml(r.phone) + '</a></div>' : '') +
+      '<div class="card-msg">' + escapeHtml(r.message) + '</div>' +
+      '<div class="card-foot">' +
+        '<div class="card-time">' + escapeHtml(fmt(r.created_at)) + '</div>' +
+        '<div class="card-actions">' +
+          '<button class="icon-btn" title="Edit" onclick="openEdit(' + r.id + ')">✏️</button>' +
+          '<button class="icon-btn del" title="Delete" onclick="askDelete(' + r.id + ')">🗑️</button>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+}
+
+// ---- Add / Edit modal ----
+function openAdd() {
+  document.getElementById('modalTitle').textContent = 'New submission';
+  document.getElementById('f_id').value = '';
+  document.getElementById('f_fname').value = '';
+  document.getElementById('f_lname').value = '';
+  document.getElementById('f_email').value = '';
+  document.getElementById('f_phone').value = '';
+  document.getElementById('f_package').value = '';
+  document.getElementById('f_message').value = '';
+  document.getElementById('formModal').classList.add('open');
+  setTimeout(function () { document.getElementById('f_fname').focus(); }, 50);
+}
+
+function openEdit(id) {
+  const row = allData.find(function (r) { return r.id === id; });
+  if (!row) return;
+  document.getElementById('modalTitle').textContent = 'Edit submission #' + id;
+  document.getElementById('f_id').value = row.id;
+  document.getElementById('f_fname').value = row.fname || '';
+  document.getElementById('f_lname').value = row.lname || '';
+  document.getElementById('f_email').value = row.email || '';
+  document.getElementById('f_phone').value = row.phone || '';
+  document.getElementById('f_package').value = row.package || '';
+  document.getElementById('f_message').value = row.message || '';
+  document.getElementById('formModal').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('formModal').classList.remove('open');
+}
+
+async function saveEntry() {
+  const id = document.getElementById('f_id').value;
+  const data = {
+    fname: document.getElementById('f_fname').value.trim(),
+    lname: document.getElementById('f_lname').value.trim(),
+    email: document.getElementById('f_email').value.trim(),
+    phone: document.getElementById('f_phone').value.trim(),
+    package: document.getElementById('f_package').value,
+    message: document.getElementById('f_message').value.trim()
+  };
+
+  if (!data.fname || !data.lname || !data.email || !data.message) {
+    toast('Please fill in all required fields.', true);
+    return;
+  }
+
+  const btn = document.getElementById('saveBtn');
+  btn.disabled = true;
+  btn.textContent = 'Saving…';
+
+  try {
+    const url = id ? '/api/submissions/' + encodeURIComponent(id) : '/api/submissions';
+    const method = id ? 'PUT' : 'POST';
+    const r = await fetch(url, {
+      method: method,
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    });
+    if (!r.ok) {
+      const j = await r.json().catch(function () { return {}; });
+      throw new Error(j.error || ('HTTP ' + r.status));
+    }
+    closeModal();
+    toast(id ? 'Submission updated.' : 'Submission added.');
+    await load();
+  } catch (err) {
+    toast('Save failed: ' + err.message, true);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Save';
+  }
+}
+
+// ---- Delete confirm ----
+function askDelete(id) {
+  const row = allData.find(function (r) { return r.id === id; });
+  if (!row) return;
+  pendingDeleteId = id;
+  document.getElementById('delName').textContent = (row.fname || '') + ' ' + (row.lname || '');
+  document.getElementById('delId').textContent = '#' + id;
+  document.getElementById('delModal').classList.add('open');
+}
+
+function closeDelModal() {
+  pendingDeleteId = null;
+  document.getElementById('delModal').classList.remove('open');
+}
+
+async function confirmDelete() {
+  if (!pendingDeleteId) return;
+  const id = pendingDeleteId;
+  const btn = document.getElementById('delBtn');
+  btn.disabled = true;
+  btn.textContent = 'Deleting…';
+  try {
+    const r = await fetch('/api/submissions/' + encodeURIComponent(id), {
+      method: 'DELETE',
+      credentials: 'same-origin'
+    });
+    if (!r.ok) {
+      const j = await r.json().catch(function () { return {}; });
+      throw new Error(j.error || ('HTTP ' + r.status));
+    }
+    closeDelModal();
+    toast('Submission deleted.');
+    await load();
+  } catch (err) {
+    toast('Delete failed: ' + err.message, true);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Delete';
+  }
+}
+
+// Esc closes any open modal
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape') {
+    if (document.getElementById('formModal').classList.contains('open')) closeModal();
+    if (document.getElementById('delModal').classList.contains('open')) closeDelModal();
+  }
+});
+
+function exportCSV() {
+  if (!allData.length) return;
+  const headers = ['id','fname','lname','email','phone','package','message','created_at'];
+  const esc = function (v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; };
+  const csv = [headers.join(',')]
+    .concat(allData.map(function (r) { return headers.map(function (h) { return esc(r[h]); }).join(','); }))
+    .join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'printly-submissions-' + new Date().toISOString().slice(0,10) + '.csv';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+load();
+</script>
+</body>
+</html>

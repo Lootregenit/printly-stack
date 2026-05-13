@@ -1,0 +1,70 @@
+services:
+  web:
+    build: ./apache
+    networks:
+      - web
+    container_name: website
+    restart: unless-stopped
+    environment:
+      - ADMIN_USER=${ADMIN_USER:-admin}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD}
+    volumes:
+      - ./html:/usr/local/apache2/htdocs:ro
+    depends_on:
+      - api
+
+  api:
+    build: ./api
+    networks:
+      - web
+    container_name: api
+    restart: unless-stopped
+    environment:
+      - DB_HOST=db
+      - DB_USER=printly
+      - DB_PASSWORD=${DB_PASSWORD}
+      - DB_NAME=printly
+      - PORT=3000
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: mariadb:11
+    networks:
+      - web
+    container_name: db
+    restart: unless-stopped
+    environment:
+      - MARIADB_ROOT_PASSWORD=${DB_ROOT_PASSWORD}
+      - MARIADB_DATABASE=printly
+      - MARIADB_USER=printly
+      - MARIADB_PASSWORD=${DB_PASSWORD}
+    volumes:
+      - db-data:/var/lib/mysql
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    networks:
+      - web
+    container_name: cf-tunnel
+    restart: unless-stopped
+    command: tunnel run
+    environment:
+      - TUNNEL_TOKEN=${TUNNEL_TOKEN}
+    depends_on:
+      - web
+
+networks:
+  web:
+    driver: bridge
+
+volumes:
+  db-data:
