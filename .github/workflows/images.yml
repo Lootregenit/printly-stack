@@ -1,0 +1,75 @@
+---
+name: images
+
+# Builds the two images and smoke-tests them with the same limits as in the cluster
+# (fixed non-root user, read-only root filesystem, only /tmp writable). On main it also pushes
+#   ghcr.io/lootregenit/printly-web:<first 12 characters of the commit>
+#   ghcr.io/lootregenit/printly-api:<the same tag>
+# Deploying is GitOps: the homelab repo (apps/printly) sets that tag, and Flux rolls it out on K3s.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  REGISTRY: ghcr.io/lootregenit
+
+jobs:
+  images:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: hadolint
+        uses: hadolint/hadolint-action@v3.1.0
+        with:
+          recursive: true   # apache/Dockerfile and api/Dockerfile
+
+      - name: build
+        run: |
+          labels=(--label "org.opencontainers.image.source=https://github.com/${{ github.repository }}"
+                  --label "org.opencontainers.image.revision=${{ github.sha }}")
+          docker build "${labels[@]}" -f apache/Dockerfile -t printly-web:ci .
+          docker build "${labels[@]}" -t printly-api:ci api
+
+      - name: smoke test
+        run: |
+          docker run -d --name web -p 8080:8080 --read-only --tmpfs /tmp --user 82:82 \
+            -e ADMIN_USER=admin -e ADMIN_PASSWORD=ci-only-password printly-web:ci
+          docker run -d --name api -p 3000:3000 --read-only --user 1000:1000 printly-api:ci
+          for _ in $(seq 1 30); do
+            curl -fs http://localhost:8080/ >/dev/null && curl -fs http://localhost:3000/api/health >/dev/null && break
+            sleep 1
+          done
+          check() {   # <url> <wanted HTTP status> [curl options]
+            code=$(curl -s -o /dev/null -w '%{http_code}' "${@:3}" "$1")
+            echo "$1 -> $code (want $2)"
+            [ "$code" = "$2" ]
+          }
+          fail=0
+          check http://localhost:8080/ 200 || fail=1
+          check http://localhost:8080/admin.html 401 || fail=1
+          check http://localhost:8080/admin.html 200 -u admin:ci-only-password || fail=1
+          check http://localhost:8080/api/submissions 401 || fail=1
+          check http://localhost:8080/api/health 403 || fail=1   # internal only, Apache blocks it
+          check http://localhost:3000/api/health 200 || fail=1
+          curl -s http://localhost:8080/ | grep -q 'Demo-Projekt' || { echo "demo notice missing"; fail=1; }
+          docker logs web 2>&1 | tail -n 20
+          docker logs api 2>&1 | tail -n 20
+          exit "$fail"
+
+      # Only images that passed the smoke test get a tag
+      - name: push (main only)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          TAG="${GITHUB_SHA::12}"
+          for app in web api; do
+            docker tag "printly-$app:ci" "$REGISTRY/printly-$app:$TAG"
+            docker push "$REGISTRY/printly-$app:$TAG"
+            echo "Pushed $REGISTRY/printly-$app:$TAG" >> "$GITHUB_STEP_SUMMARY"
+          done

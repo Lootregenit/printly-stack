@@ -203,9 +203,12 @@
     .form-row{grid-template-columns:1fr}.gallery-grid{grid-template-columns:1fr 1fr}
   }
   @media(max-width:480px){.steps,.gallery-grid,.footer-grid,.about-stats{grid-template-columns:1fr}.hero-actions{flex-direction:column;align-items:center}}
+  /* Public demo: say so on every page view (added for the K3s deployment) */
+  .demo-badge{position:fixed;left:1rem;bottom:1rem;z-index:95;max-width:calc(100% - 6rem);padding:.45rem .8rem;border-radius:10px;background:var(--orange);color:var(--dark);font:600 .78rem/1.35 'DM Sans',sans-serif;box-shadow:0 4px 20px rgba(0,0,0,.35)}
 </style>
 </head>
 <body>
+<div class="demo-badge" role="note">Demo-Projekt (Schulprojekt an der GIBB) – keine echte Firma. Bitte keine echten Daten senden.</div>
 <nav id="navbar">
   <a href="#hero" class="nav-logo"><span class="t">3D-</span>Printly</a>
   <div class="nav-links">
@@ -383,6 +386,7 @@
   <div class="slabel">// Kontakt</div>
   <h2 class="stitle">Projekt starten</h2>
   <p class="sdesc">Schreib uns — wir melden uns innerhalb von 24 Stunden.</p>
+  <p class="sdesc"><strong>Hinweis:</strong> 3D-Printly ist ein Demo-Projekt. Anfragen werden nicht bearbeitet – bitte gib keine echten Personendaten ein.</p>
   <div class="contact-grid">
     <div class="contact-info">
       <h3>So erreichst du uns</h3>

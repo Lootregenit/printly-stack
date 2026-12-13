@@ -1,6 +1,10 @@
 services:
   web:
-    build: ./apache
+    # Built from the repo root, so the image carries the site. httpd listens on 8080
+    # as www-data: a tunnel route points at http://web:8080.
+    build:
+      context: .
+      dockerfile: apache/Dockerfile
     networks:
       - web
     container_name: website
