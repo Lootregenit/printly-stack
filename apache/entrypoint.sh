@@ -1,9 +1,11 @@
 #!/bin/sh
-# Generate /usr/local/apache2/conf/.htpasswd from ADMIN_USER + ADMIN_PASSWORD
-# every time the container starts, so credentials live entirely in .env.
+# Generate $HTPASSWD_FILE (default /tmp/.htpasswd; printly.conf reads the same variable)
+# from ADMIN_USER + ADMIN_PASSWORD every time the container starts, so credentials live
+# entirely in .env (Kubernetes: the Secret printly-admin).
 set -e
 
-HTPASSWD_FILE="/usr/local/apache2/conf/.htpasswd"
+HTPASSWD_FILE="${HTPASSWD_FILE:-/tmp/.htpasswd}"
+export HTPASSWD_FILE
 
 if [ -z "$ADMIN_USER" ] || [ -z "$ADMIN_PASSWORD" ]; then
     echo "[entrypoint] WARNING: ADMIN_USER or ADMIN_PASSWORD not set — admin endpoints will be locked."
